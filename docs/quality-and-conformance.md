@@ -50,7 +50,7 @@ uncovered behaviors, now exercised by these package-owned tests:
 | Declared-size refusal cancels an unconsumed response; chunk overflow cancels delivery; exact-size response succeeds | `test/transport/response_lifecycle_test.dart` |
 | JSON value/object nesting at 128 levels and refusal at 129 | `test/json/kumwe_json_test.dart` |
 | Gregorian calendar dates, whole-object dependent schemas, and safe refusal of malformed business schemas | `test/contract/json_schema_validator_test.dart`, `test/business/business_value_validator_test.dart` |
-| Anonymous liveness/readiness routing, valid outcomes and malformed status/identity refusal | `test/client/kumwe_client_test.dart` |
+| Anonymous discovery and health routing, [RC1 and legacy identities](status.md#app-rc1-probe-observation), extra probe fields, malformed versions and statuses, and credential omission | `test/client/kumwe_client_test.dart` |
 
 The first regression commit `cd4e699a9668c4abe145d56b6ac50e567218a57c`
 demonstrates the three initial failures before production fixes. Additional
