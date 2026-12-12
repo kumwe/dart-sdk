@@ -1,12 +1,12 @@
 # Current status
 
-Status date: 2026-08-25
+Historical baseline date: 2026-08-25
 
 SDK stage: executable runtime foundation
 
 Audited core: `kumwe/app@4e5083b3fe43790605ae5c6c5bf8e392f9822efc`
 
-Head drift: core's default branch (`df715e39c6269c50c6f4c73d6fb32d1570917945` at this status date) has advanced
+At the baseline date, core's default branch (`df715e39c6269c50c6f4c73d6fb32d1570917945`) had advanced
 sixty commits past the audited commit. `api/openapi/kumwe-v1.json` gains the business-period family
 (`/api/v1/business-periods` plus close/reopen); the remainder is localization, quality-gate, deployment and
 Studio-integration work. A targeted re-audit of the authentication surface at head confirmed the audited picture
@@ -14,6 +14,26 @@ is unchanged: password login at `/administrator/login` and `/portal/login`, pre-
 mailer in `src/`, no self-registration and no `/api/v1/native/` resources. The audit pin is retained. The
 localization changes (`LocalizedDefinitionText`, catalogue translation, wording administration) may move the
 `CORE-LOCALIZATION-001` assessment and need a targeted re-audit before that row is trusted for adoption review.
+
+## App RC1 probe observation
+
+On 2026-12-13 we checked `kumwe/app` tag `v2.0.0-rc.1` at
+[`94c80023cf4f4309ed41e3b8def4517a41b10969`](https://github.com/kumwe/app/tree/94c80023cf4f4309ed41e3b8def4517a41b10969).
+The [generation index](https://github.com/kumwe/app/blob/94c80023cf4f4309ed41e3b8def4517a41b10969/api/openapi/generations.json)
+selects REST generation `1.1.0`. Its [OpenAPI 3.1.0 artifact](https://github.com/kumwe/app/blob/94c80023cf4f4309ed41e3b8def4517a41b10969/api/openapi/generations/1.1.0/openapi.json)
+has SHA-256 `bd27614d0631d0b2ec4b8bb4076afcbba930d702e29652c29f131c287be033d8`.
+The older `api/openapi/kumwe-v1.json` describes generation `1.0.0`.
+
+| Anonymous GET | RC1 result | SDK behavior |
+| --- | --- | --- |
+| [`/api/v1`](https://github.com/kumwe/app/blob/94c80023cf4f4309ed41e3b8def4517a41b10969/src/Http/Handler/ApiIndexHandler.php) | `Kumwe App`, `v1`, `available` | Returns the product as received |
+| [`/health/live`](https://github.com/kumwe/app/blob/94c80023cf4f4309ed41e3b8def4517a41b10969/src/Http/Handler/LivenessHandler.php) | `Kumwe App`, `alive` | Returns a positive liveness result |
+
+Both handlers and the artifact were unchanged at App commit `73d2e9c23d1d1792dd5452b5d02ccc08f6a8e6ee`.
+The development SDK also accepts the historical `Kumwe CMS` spelling on both routes. Hosts comparing
+`discovery.product` should handle both exact names. See [ADR 0009](decisions/0009-probe-identities.md).
+The digest records the observation only. Caller-specific contracts keep their own generation and ETag checks.
+Publishing a compatible SDK and recording that release for App finding `V2-DOC-002` remain outstanding.
 
 ## Programme status
 
@@ -35,6 +55,8 @@ contract/SDK-readiness gate followed by a final parity-qualification gate; both 
 
 ## Capability baseline
 
+The table describes the historical audit and SDK proposals except where a targeted check is linked.
+
 | Capability | State | Evidence or limitation |
 | --- | --- | --- |
 | Versioned REST root and OpenAPI 3.1 document | Observed | `/api/v1`; checked-in and caller-specific contracts |
@@ -48,7 +70,7 @@ contract/SDK-readiness gate followed by a final parity-qualification gate; both 
 | Native application authorization flow | Proposed | Draft under `contracts/` (authentication-link-first, ADR 0007; PKCE alternative, ADR 0006); core still exposes only pre-issued bearer tokens and password web login |
 | Guest arrival and positioning lifecycle | Proposed | Draft under `contracts/` (`CORE-ACCOUNT-001`); core creates users only through administration and the CLI |
 | Authenticated web-session handoff | Proposed | Draft under `contracts/` (`CORE-AUTH-002`); core mints web sessions only from password login |
-| Core product identity accepted by the clients | Observed, with a scheduled break | `KumweApiDiscovery` and `KumweLiveness` refuse any `product` value but the observed `Kumwe CMS`. Core's `V2-DOC-002` will change that value now that the repository is `kumwe/app`; this SDK must release acceptance of the new value before core closes it, or every deployed client fails at discovery and liveness. Tracked in the [roadmap](roadmap.md) |
+| Core product identity accepted by the clients | Observed | [RC1 probe check](#app-rc1-probe-observation) and [SDK regression tests](../test/client/kumwe_client_test.dart) cover current and historical names |
 | Native client bootstrap discovery | Proposed | Draft under `contracts/` (now advertising sign-in areas); core serves an API identity document but no native discovery resource |
 | Media administration API | Missing | Public media fetch exists; management upload/list/delete is graphical |
 | Business-security administration API | Missing | Organizations, memberships, policies and step-up administration are graphical |
@@ -82,7 +104,7 @@ They are local SDK gates, not names or statuses of current core programme gates.
 | G5 — Advertised profile parity | Every advertised profile passes cross-surface conformance | Not started |
 | G6 — Stable release | Compatibility, package, documentation and release-evidence gates pass | Not started |
 
-## Known contradictions requiring resolution
+## Contradictions at the historical audit revision
 
 - Core documentation calls its OpenAPI document authoritative while its own roadmap says generated REST schemas and
   stable problem codes remain outstanding.

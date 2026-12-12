@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Accept the `Kumwe App` identity on discovery and liveness while preserving
+  `Kumwe CMS` during upgrades. Discovery returns the exact product received.
+  Hosts comparing it directly should accept both names. Both readers now
+  reject extra properties in the closed documents. See the
+  [RC1 evidence and compatibility note](docs/status.md#app-rc1-probe-observation).
+
 - Fence session token acquisition by lifecycle generation. Superseded interactive
   or silent work cannot replace newer credentials or escalate their session state;
   sign-out also rejects late interactive results. Preserve current credentials when

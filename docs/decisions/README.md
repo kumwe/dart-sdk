@@ -13,6 +13,7 @@ mean Kumwe core has adopted a proposed wire contract.
 | [0006](0006-native-authorization-is-pkce-first.md) | Native authorization is PKCE-first through an external user agent | Superseded in part by 0007 |
 | [0007](0007-authentication-link-is-the-primary-sign-in.md) | The authentication link is the primary end-user sign-in | Accepted |
 | [0008](0008-session-acquisition-generation.md) | Superseded token acquisition cannot change the current session | Accepted |
+| [0009](0009-probe-identities.md) | Accept the two observed product identities during upgrades | Accepted |
 
 New ADRs use the next four-digit number and link affected contracts, security controls, conformance gates and
 superseded decisions. A changed decision is superseded by a new ADR rather than silently rewritten.

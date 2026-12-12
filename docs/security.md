@@ -29,6 +29,7 @@
 
 | Threat | Required control |
 | --- | --- |
+| Lookalike discovery or liveness document | Both anonymous probes reject unknown product spellings and unexpected fields. An exact match cannot establish origin trust or grant credentials. |
 | Token theft from disk | Application-selected OS secure storage, short lifetimes, revocation and no plain preferences |
 | Token sent to malicious host | Immutable approved origin, HTTPS, strict redirect policy, no manifest URLs |
 | Site/context confusion | Typed immutable context and cache/request binding |

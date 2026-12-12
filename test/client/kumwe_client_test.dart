@@ -16,7 +16,7 @@ void main() {
       'health probes use configured base routes without credentials',
       () async {
         final transport = FakeKumweTransport([
-          _jsonResponse(200, {'status': 'alive', 'product': 'Kumwe CMS'}),
+          _jsonResponse(200, {'status': 'alive', 'product': 'Kumwe App'}),
           _jsonResponse(200, {'status': 'ready'}),
         ]);
         final client = KumweClient(
@@ -34,6 +34,7 @@ void main() {
         for (final request in transport.requests) {
           expect(request.method, KumweHttpMethod.get);
           expect(request.headers['authorization'], isNull);
+          expect(request.headers['kumwe-site'], isNull);
         }
       },
     );
@@ -50,13 +51,13 @@ void main() {
               ),
               (
                 200,
-                {'status': 'dead', 'product': 'Kumwe CMS'},
+                {'status': 'dead', 'product': 'Kumwe App'},
                 isA<KumweProtocolException>(),
               ),
               (200, {'status': 'alive'}, isA<KumweProtocolException>()),
               (
                 503,
-                {'status': 'alive', 'product': 'Kumwe CMS'},
+                {'status': 'alive', 'product': 'Kumwe App'},
                 isA<KumweApiException>(),
               ),
             ]) {
@@ -100,17 +101,21 @@ void main() {
     test('reads API identity beneath the configured base path', () async {
       final transport = FakeKumweTransport([
         _jsonResponse(200, {
-          'product': 'Kumwe CMS',
+          'product': 'Kumwe App',
           'api_version': 'v1',
           'status': 'available',
         }),
       ]);
-      final client = KumweClient(options: _options(), transport: transport);
+      final client = KumweClient(
+        options: _options(authenticated: true),
+        transport: transport,
+      );
 
       final discovery = await client.discover();
 
-      expect(discovery.product, 'Kumwe CMS');
+      expect(discovery.product, 'Kumwe App');
       expect(discovery.apiVersion, 'v1');
+      expect(discovery.status, 'available');
       expect(
         transport.requests.single.uri,
         Uri.parse('https://kumwe.test/cms/api/v1'),
@@ -120,6 +125,67 @@ void main() {
         'client-request-0001',
       );
       expect(transport.requests.single.headers['authorization'], isNull);
+      expect(transport.requests.single.headers['kumwe-site'], isNull);
+    });
+
+    // The earlier audit returned CMS. Preserve that exact value for hosts
+    // upgrading separately from App v2.0.0-rc.1 (REST generation 1.1.0).
+    test('both probes still recognize the legacy product', () async {
+      final transport = FakeKumweTransport([
+        _jsonResponse(200, {
+          'product': 'Kumwe CMS',
+          'api_version': 'v1',
+          'status': 'available',
+        }),
+        _jsonResponse(200, {'status': 'alive', 'product': 'Kumwe CMS'}),
+      ]);
+      final client = KumweClient(options: _options(), transport: transport);
+
+      expect((await client.discover()).product, 'Kumwe CMS');
+      expect((await client.liveness()).isAlive, isTrue);
+    });
+
+    test('both probes require an exact string identity', () {
+      for (final product in [null, 42, 'kumwe app', 'Kumwe App ', 'Kumwe']) {
+        expect(
+          () => KumweApiDiscovery.fromJson({
+            'product': product,
+            'api_version': 'v1',
+            'status': 'available',
+          }),
+          throwsFormatException,
+        );
+        expect(
+          () => KumweLiveness.fromJson({'product': product, 'status': 'alive'}),
+          throwsFormatException,
+        );
+      }
+    });
+
+    test('the App identity does not relax the closed probe schemas', () {
+      const discovery = {
+        'product': 'Kumwe App',
+        'api_version': 'v1',
+        'status': 'available',
+      };
+      for (final change in [
+        {'api_version': 'v2'},
+        {'status': 'unavailable'},
+        {'extra': 'unexpected'},
+      ]) {
+        expect(
+          () => KumweApiDiscovery.fromJson({...discovery, ...change}),
+          throwsFormatException,
+        );
+      }
+      expect(
+        () => KumweLiveness.fromJson({
+          'product': 'Kumwe App',
+          'status': 'alive',
+          'extra': 'unexpected',
+        }),
+        throwsFormatException,
+      );
     });
 
     test('treats readiness 503 as a typed not-ready result', () async {
@@ -170,7 +236,10 @@ void main() {
         final contractBody = <String, Object?>{
           'openapi': '3.1.0',
           'x-kumwe-business-generation': generation,
-          'info': <String, Object?>{'title': 'Kumwe', 'version': '1.0.0'},
+          'info': <String, Object?>{
+            'title': 'Kumwe App API',
+            'version': '1.1.0',
+          },
           'paths': <String, Object?>{},
         };
         final contractHeaders = HeaderMap({
@@ -235,6 +304,8 @@ void main() {
             jsonEncode({
               'openapi': '3.1.0',
               'x-kumwe-business-generation': checksum,
+              'info': {'title': 'Kumwe App API', 'version': '1.1.0'},
+              'paths': <String, Object?>{},
             }),
           ),
         ),
@@ -263,7 +334,7 @@ void main() {
             jsonEncode({
               'openapi': '3.1.0',
               'x-kumwe-business-generation': generation,
-              'info': {'title': 'Kumwe', 'version': '1.0.0'},
+              'info': {'title': 'Kumwe App API', 'version': '1.1.0'},
               'paths': {
                 '/things/{id}': {
                   'get': {
@@ -294,7 +365,7 @@ void main() {
         document: KumweJsonObject.from({
           'openapi': '3.1.0',
           'x-kumwe-business-generation': generation,
-          'info': {'title': 'Kumwe', 'version': '1.0.0'},
+          'info': {'title': 'Kumwe App API', 'version': '1.1.0'},
           'paths': {
             '/things/{id}': {
               'get': {

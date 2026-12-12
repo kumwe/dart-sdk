@@ -10,30 +10,35 @@ import '../json/kumwe_json.dart';
 import '../problem/api_exception.dart';
 import 'kumwe_client_options.dart';
 
+// RC1 and the historical audit report different, exact product names.
+// Validate both anonymous probes against the same transition set (ADR 0009).
+const _productNames = {'Kumwe App', 'Kumwe CMS'};
+
+String _readProduct(Object? value) {
+  if (value is String && _productNames.contains(value)) {
+    return value;
+  }
+  throw const FormatException('Unexpected Kumwe product identity.');
+}
+
 /// Static discovery document returned by `GET /api/v1`.
-///
-/// The `Kumwe CMS` literals below are observed wire values: the audited core
-/// still reports that product string after the repository's rename to
-/// `kumwe/app`. They change only when core changes its identity document,
-/// never to match repository naming.
 final class KumweApiDiscovery {
   /// Parses the stable Kumwe v1 discovery representation.
   factory KumweApiDiscovery.fromJson(Map<String, Object?> json) {
-    final product = json['product'];
-    final apiVersion = json['api_version'];
-    final status = json['status'];
-    if (product != 'Kumwe CMS' || apiVersion != 'v1' || status != 'available') {
+    if (json.length != 3 ||
+        json['api_version'] != 'v1' ||
+        json['status'] != 'available') {
       throw const FormatException(
-        'The response is not a Kumwe CMS v1 discovery document.',
+        'The response is not a Kumwe v1 discovery document.',
       );
     }
-    return const KumweApiDiscovery._();
+    return KumweApiDiscovery._(_readProduct(json['product']));
   }
 
-  const KumweApiDiscovery._();
+  const KumweApiDiscovery._(this.product);
 
-  /// Product identity pinned by the v1 discovery contract.
-  String get product => 'Kumwe CMS';
+  /// Exact product name returned by this deployment.
+  final String product;
 
   /// Versioned API identity.
   String get apiVersion => 'v1';
@@ -43,18 +48,15 @@ final class KumweApiDiscovery {
 }
 
 /// Static liveness document returned by `GET /health/live`.
-///
-/// The `Kumwe CMS` literal below is an observed wire value, kept for the
-/// reason given on [KumweApiDiscovery]; changing it needs core's identity
-/// document to change first.
 final class KumweLiveness {
   /// Parses the stable liveness representation.
   factory KumweLiveness.fromJson(Map<String, Object?> json) {
-    if (json['status'] != 'alive' || json['product'] != 'Kumwe CMS') {
+    if (json.length != 2 || json['status'] != 'alive') {
       throw const FormatException(
         'The response is not a Kumwe liveness document.',
       );
     }
+    _readProduct(json['product']);
     return const KumweLiveness._();
   }
 

@@ -44,6 +44,8 @@ Read [architecture](docs/architecture.md), [contract lifecycle](docs/contract-li
 
 The Core API audit is pinned to `kumwe/app@4e5083b3fe43790605ae5c6c5bf8e392f9822efc`. Its findings describe that revision; they are not a current audit of every subsequent Core release. [Core requirements](docs/core-requirements.md) records the evidence and unresolved contract dependencies.
 
+A [targeted check of App v2.0.0-rc.1](docs/status.md#app-rc1-probe-observation) covers discovery and liveness. The development SDK accepts both `Kumwe App` and the earlier `Kumwe CMS` on these routes. Clients that compare `discovery.product` directly should account for both values.
+
 A supported SDK profile requires explicit Core versions, contract generations and conformance evidence under the [compatibility and release policy](docs/compatibility-and-release.md). SDK development versions and proposed wire-contract versions are separate identities. Offline synchronization requires a separately adopted profile.
 
 ## Contributing
