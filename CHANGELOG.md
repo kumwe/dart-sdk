@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Expose the disclosed posting date field and immutable workflow states on
+  business definitions. Check redacted record, browse and history responses
+  against [App REST generation 1.3.0](docs/status.md#app-rc12-business-wire-checks).
+  Earlier definitions without lock hints remain readable.
+
 - Accept the `Kumwe App` identity on discovery and liveness while preserving
   `Kumwe CMS` during upgrades. Discovery returns the exact product received.
   Hosts comparing it directly should accept both names. Both readers now

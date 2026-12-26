@@ -15,6 +15,19 @@ mailer in `src/`, no self-registration and no `/api/v1/native/` resources. The a
 localization changes (`LocalizedDefinitionText`, catalogue translation, wording administration) may move the
 `CORE-LOCALIZATION-001` assessment and need a targeted re-audit before that row is trusted for adoption review.
 
+## App RC12 business wire checks
+
+The SDK verifies record, browse, history and discovery models against
+[App generation 1.3.0 examples](https://github.com/kumwe/app/blob/master/api/openapi/generations/1.3.0/business-wire.json).
+The [wire test](../test/business/business_wire_test.dart) checks the upstream fixture SHA-256 before using
+the local copy. App checks the three record responses against serialized HTTP bodies and validates all
+four examples against the [OpenAPI artifact](https://github.com/kumwe/app/blob/master/api/openapi/generations/1.3.0/openapi.json)
+(SHA-256 `17c2bc2bc7a869bf2b7a1db4004dbf42a99e9fb0ee1df8fb250d4127d5bb2198`).
+
+`KumweWorkflowDeclaration.immutableStates` and `KumweBusinessDefinition.postingDateField` expose read-only
+and posting-period hints. Older documents without hints yield an empty list and a null field handle.
+These checks cover the business models only. Native authorization and profile qualification remain separate gates.
+
 ## App RC1 probe observation
 
 On 2026-12-13 we checked `kumwe/app` tag `v2.0.0-rc.1` at
