@@ -153,8 +153,29 @@ final class KumweWorkflowDeclaration {
         'The workflow initial state is not among its states.',
       );
     }
+    // Older generations do not report lock hints. An explicit null is invalid.
+    final rawImmutable = json.containsKey('immutable_states')
+        ? json['immutable_states']
+        : const <String>[];
+    if (rawImmutable is! List<Object?> || rawImmutable.length > 63) {
+      throw const FormatException(
+        'Workflows list at most 63 immutable states.',
+      );
+    }
+    final immutable = <String>{};
+    for (final handle in rawImmutable) {
+      if (handle is! String ||
+          handle == initial ||
+          !seen.contains(handle) ||
+          !immutable.add(handle)) {
+        throw const FormatException(
+          'Immutable states name distinct, declared, non-initial states.',
+        );
+      }
+    }
     return KumweWorkflowDeclaration._(
       initialState: initial,
+      immutableStates: List<String>.unmodifiable(immutable),
       states: List<KumweWorkflowState>.unmodifiable(states),
     );
   }
@@ -162,6 +183,7 @@ final class KumweWorkflowDeclaration {
   const KumweWorkflowDeclaration._({
     required this.initialState,
     required this.states,
+    required this.immutableStates,
   });
 
   /// Handle of the state a fresh record starts in.
@@ -169,6 +191,10 @@ final class KumweWorkflowDeclaration {
 
   /// Declared states in server order.
   final List<KumweWorkflowState> states;
+
+  /// Declared read-only states. Empty when the server supplies no lock hints.
+  /// The server remains authoritative for every write.
+  final List<String> immutableStates;
 
   @override
   String toString() =>
@@ -855,6 +881,19 @@ final class KumweBusinessDefinition {
         'Definition $handle names the operation it was filtered for.',
       );
     }
+    final fields = _section(
+      json['fields'],
+      256,
+      'fields',
+      handle,
+      KumweBusinessField.fromJson,
+      (field) => field.handle,
+    );
+    final postingDateField = json['posting_date_field'];
+    if (postingDateField is! String? ||
+        (postingDateField != null && !fields.containsKey(postingDateField))) {
+      throw const FormatException('Posting dates must name a disclosed field.');
+    }
     return KumweBusinessDefinition._(
       id: id,
       handle: handle,
@@ -867,14 +906,8 @@ final class KumweBusinessDefinition {
       softDelete: softDelete,
       workflow: workflow,
       operation: operation,
-      fields: _section(
-        json['fields'],
-        256,
-        'fields',
-        handle,
-        KumweBusinessField.fromJson,
-        (field) => field.handle,
-      ),
+      fields: fields,
+      postingDateField: postingDateField,
       views: _section(
         json['views'],
         128,
@@ -913,6 +946,7 @@ final class KumweBusinessDefinition {
     required this.scope,
     required this.softDelete,
     required this.workflow,
+    required this.postingDateField,
     required this.operation,
     required this.fields,
     required this.views,
@@ -949,6 +983,10 @@ final class KumweBusinessDefinition {
 
   /// Declared workflow, when the definition has one.
   final KumweWorkflowDeclaration? workflow;
+
+  /// Visible field used for posting-period checks, when disclosed.
+  /// A missing hint does not establish that a period is open.
+  final String? postingDateField;
 
   /// The surface operation the document was filtered for.
   final String operation;

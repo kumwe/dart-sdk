@@ -131,6 +131,11 @@ Validation occurs before a runtime document becomes a model:
 The SDK never evaluates regexes or recursive structures outside the adopted bounded subset. Unsupported JSON Schema
 formats do not become permissive strings for write operations.
 
+Treat workflow and posting-period hints as display data. A forged discovery document must not cause a client
+to reveal a hidden field, assume a posting period is open or grant write access. The business model rejects
+posting dates outside the disclosed fields and immutable states outside the declared non-initial states.
+Every write remains subject to the server's current authorization and lock checks.
+
 ## Extension contribution safety
 
 The proposed manifest has no properties for HTTP URLs, routes, methods, scripts, modules, handlers, templates,
